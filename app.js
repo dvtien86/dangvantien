@@ -35,8 +35,10 @@ const route=()=>location.hash.slice(1)||'/';
 const linkify=s=>s.replace(/href="\/(?!\/)/g,'href="#/');
 const display=(markup)=>{$('#view').innerHTML=linkify(markup)};
 function chrome(){
- $('#header').innerHTML='<div class="top"><div class="wrap"><span>dangvantien · Blog cá nhân</span><a href="#/admin">'+(role==='owner'?'Quản trị website':role?'Tài khoản':'Đăng nhập / Quản trị')+'</a></div></div><header class="wrap mast"><a class="brand" href="#/"><span class="monogram">DVT</span><span><strong>'+h(c.name)+'</strong><small>'+h(c.tagline)+'</small></span></a><form class="search" id="search"><input name="q" aria-label="Tìm bài viết" placeholder="Tìm bài viết..."><button>Tìm kiếm</button></form></header><nav class="nav"><div class="wrap">'+c.menu.map(x=>'<a href="#'+h(x.url)+'">'+h(x.label)+'</a>').join('')+'<a href="#/albums">Album ảnh 🔒</a>'+c.categories.map(x=>'<a href="#/blog?cat='+encodeURIComponent(x)+'">'+h(x)+'</a>').join('')+'</div></nav>';
- $('#footer').innerHTML='<footer class="footer"><div class="wrap"><div><strong>'+h(c.name)+'</strong><div>© '+new Date().getFullYear()+' · dangvantien</div></div>'+contact(c)+'<div><a href="#/about">Giới thiệu</a> · <a href="#/blog">Bài viết</a> · <a href="#/admin">Quản trị</a></div></div></footer>';
+ const accountLinks=role==='owner'?'<a href="#/admin">Quản trị</a> <span aria-hidden="true"> | </span> <a href="#/" id="header-logout">Đăng xuất</a>':role?'<a href="#/" id="header-logout">Đăng xuất</a>':'<a href="#/login">Đăng nhập</a>';
+ $('#header').innerHTML='<div class="top"><div class="wrap"><span>dangvantien · Blog cá nhân</span><span>'+accountLinks+'</span></div></div><header class="wrap mast"><a class="brand" href="#/"><span class="monogram">DVT</span><span><strong>'+h(c.name)+'</strong><small>'+h(c.tagline)+'</small></span></a><form class="search" id="search"><input name="q" aria-label="Tìm bài viết" placeholder="Tìm bài viết..."><button>Tìm kiếm</button></form></header><nav class="nav"><div class="wrap">'+c.menu.map(x=>'<a href="#'+h(x.url)+'">'+h(x.label)+'</a>').join('')+'<a href="#/albums">Album ảnh 🔒</a>'+c.categories.map(x=>'<a href="#/blog?cat='+encodeURIComponent(x)+'">'+h(x)+'</a>').join('')+'</div></nav>';
+ $('#footer').innerHTML='<footer class="footer"><div class="wrap"><div><strong>'+h(c.name)+'</strong><div>© '+new Date().getFullYear()+' · dangvantien</div></div>'+contact(c)+'<div><a href="#/about">Giới thiệu</a> · <a href="#/blog">Bài viết</a>'+(role==='owner'?' · <a href="#/admin">Quản trị</a>':'')+'</div></div></footer>';
+ const signOut=$('#header-logout');if(signOut)signOut.onclick=async e=>{e.preventDefault();await logout()};
  $('#search').onsubmit=e=>{e.preventDefault();location.hash='/blog?q='+encodeURIComponent(new FormData(e.target).get('q'))};
 }
 function clearMedia(){observer?.disconnect();observer=null;for(const url of urls)URL.revokeObjectURL(url);urls=[]}
@@ -106,7 +108,7 @@ async function admin(params,v){
 }
 async function render(){
  const v=++version;clearMedia();await Promise.all([syncRole(),syncConfig()]);if(v!==version)return;chrome();const [path,q]=route().split('?'),params=new URLSearchParams(q||'');display('<main class="article"><p>Đang tải…</p></main>');
- try{if(path==='/albums'){await albums(params,v);return}if(path==='/admin'){await admin(params,v);return}
+ try{if(path==='/login'){if(!role)login('/login');else location.hash=role==='owner'?'/admin':'/albums';return}if(path==='/albums'){await albums(params,v);return}if(path==='/admin'){await admin(params,v);return}
  if(path==='/about'){display('<main class="article"><span class="eyebrow">Về tôi</span><h1>'+h(c.aboutTitle)+'</h1><img class="cover" src="'+imgUrl(c.aboutImage)+'" alt="Đặng Văn Tiện"><p class="lede">'+escLines(c.aboutIntro)+'</p>'+paragraphs(c.aboutBody)+'<h2>Liên hệ</h2>'+contact(c)+'<div class="actions"><a class="btn" href="#/albums">Album ảnh riêng tư</a></div></main>');return}
  if(path==='/contact'){display('<main class="article"><h1>Liên hệ</h1><p>Kết nối với Đặng Văn Tiện.</p><div class="panel">'+contact(c)+'</div></main>');return}
  const posts=await rest('dvt_posts','select=*&status=eq.published&order=created.desc',{auth:false});if(v!==version)return;
